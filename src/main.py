@@ -9,10 +9,10 @@ import seaborn as sns
 from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
 from sklearn.svm import SVC
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import train_test_split, cross_val_score
+from sklearn.model_selection import train_test_split, LeaveOneOut
 from sklearn.metrics import (accuracy_score, precision_score, recall_score, 
                            f1_score, matthews_corrcoef, roc_auc_score, 
-                           average_precision_score, confusion_matrix, classification_report)
+                           average_precision_score, confusion_matrix)
 import warnings
 warnings.filterwarnings('ignore')
 
@@ -22,12 +22,10 @@ sns.set_palette("husl")
 def evaluate_model(model, X_train, X_test, y_train, y_test, model_name):
     """Evaluate a model and return comprehensive metrics"""
     
-    # Train and predict
     model.fit(X_train, y_train)
     y_pred = model.predict(X_test)
     y_pred_proba = model.predict_proba(X_test)[:, 1]
     
-    # Calculate metrics
     accuracy = accuracy_score(y_test, y_pred)
     precision = precision_score(y_test, y_pred)
     recall = recall_score(y_test, y_pred)
@@ -36,10 +34,25 @@ def evaluate_model(model, X_train, X_test, y_train, y_test, model_name):
     roc_auc = roc_auc_score(y_test, y_pred_proba)
     pr_auc = average_precision_score(y_test, y_pred_proba)
     
-    # Confusion matrix
-    tn, fp, fn, tp = confusion_matrix(y_test, y_pred).ravel()
-    tp_rate = tp / (tp + fn)  # Sensitivity/Recall
-    tn_rate = tn / (tn + fp)  # Specificity
+    # Confusion matrix - handle single sample case (LOOCV)
+    cm = confusion_matrix(y_test, y_pred)
+    if cm.size == 1:
+        actual_class = y_test.iloc[0] if hasattr(y_test, 'iloc') else y_test[0]
+        predicted_class = y_pred[0]
+        
+        if actual_class == 0 and predicted_class == 0:  # True negative
+            tn, fp, fn, tp = 1, 0, 0, 0
+        elif actual_class == 1 and predicted_class == 1:  # True positive
+            tn, fp, fn, tp = 0, 0, 0, 1
+        elif actual_class == 0 and predicted_class == 1:  # False positive
+            tn, fp, fn, tp = 0, 1, 0, 0
+        else:  # actual_class == 1 and predicted_class == 0: False negative
+            tn, fp, fn, tp = 0, 0, 1, 0
+    else:
+        tn, fp, fn, tp = cm.ravel()
+    
+    tp_rate = tp / (tp + fn) if (tp + fn) > 0 else 0.0  # Sensitivity/Recall
+    tn_rate = tn / (tn + fp) if (tn + fp) > 0 else 0.0  # Specificity
     
     return {
         'Model': model_name,
@@ -52,16 +65,47 @@ def evaluate_model(model, X_train, X_test, y_train, y_test, model_name):
         'ROC_AUC': roc_auc
     }
 
+def monte_carlo_cv_evaluation(models, X_data, y, iterations=50):
+    """Monte Carlo CV (random splits repeated)"""
+    results = []
+    for model_name, model in models.items():
+        metrics_list = []
+        for i in range(iterations):
+            X_train, X_test, y_train, y_test = train_test_split(
+                X_data, y, test_size=0.2, random_state=i, stratify=y
+            )
+            metrics = evaluate_model(model, X_train, X_test, y_train, y_test, model_name)
+            metrics_list.append(metrics)
+        
+        mean_metrics = {k: np.mean([m[k] for m in metrics_list]) if k != 'Model' else f"{model_name}" 
+                        for k in metrics_list[0]}
+        results.append(mean_metrics)
+    return pd.DataFrame(results)
+
+def loocv_evaluation(models, X_data, y):
+    """Leave-One-Out Cross-Validation"""
+    loo = LeaveOneOut()
+    results = []
+    for model_name, model in models.items():
+        metrics_list = []
+        for train_idx, test_idx in loo.split(X_data):
+            X_train, X_test = X_data.iloc[train_idx], X_data.iloc[test_idx]
+            y_train, y_test = y.iloc[train_idx], y.iloc[test_idx]
+            metrics = evaluate_model(model, X_train, X_test, y_train, y_test, model_name)
+            metrics_list.append(metrics)
+        mean_metrics = {k: np.mean([m[k] for m in metrics_list]) if k != 'Model' else f"{model_name}" 
+                        for k in metrics_list[0]}
+        results.append(mean_metrics)
+    return pd.DataFrame(results)
+
 def run_prediction_analysis():
     """Run comprehensive prediction analysis"""
     
     print("=== HEART FAILURE DEATH PREDICTION ANALYSIS ===")
     print("Based on research paper methodology\n")
     
-    # Load data
     X, y = load_data()
-    
-    # Remove time feature as specified
+
     X_no_time = X.drop(columns=["time"])
     
     print(f"Dataset shape: {X_no_time.shape}")
@@ -85,90 +129,58 @@ def run_prediction_analysis():
         'Logistic Regression': LogisticRegression(random_state=42, max_iter=1000)
     }
     
-    # Run analysis for both feature sets
-    results = []
+    all_results = []
     
     for feature_set_name, X_data in [("All Features (except time)", X_no_time), 
                                    ("Most Important Features", X_important)]:
         
         print(f"=== ANALYSIS WITH {feature_set_name.upper()} ===")
         
-        # Split data
-        X_train, X_test, y_train, y_test = train_test_split(
-            X_data, y, test_size=0.2, random_state=42, stratify=y
-        )
+        # Run Monte Carlo
+        print("Running Monte Carlo Cross-Validation...")
+        mc_results = monte_carlo_cv_evaluation(models, X_data, y, iterations=50)
+        mc_results['Model'] = mc_results['Model'] + f" (MC - {feature_set_name})"
+        create_html_results_table(mc_results, filename=f"html/results_table_mc_{feature_set_name.replace(' ', '_').lower()}.html")
         
-        print(f"Training set size: {X_train.shape[0]}")
-        print(f"Test set size: {X_test.shape[0]}")
-        print()
+        # Run LOOCV
+        print("Running Leave-One-Out Cross-Validation...")
+        loocv_results = loocv_evaluation(models, X_data, y)
+        loocv_results['Model'] = loocv_results['Model'] + f" (LOOCV - {feature_set_name})"
+        create_html_results_table(loocv_results, filename=f"html/results_table_loocv_{feature_set_name.replace(' ', '_').lower()}.html")
         
-        # Evaluate each model
-        for model_name, model in models.items():
-            print(f"Evaluating {model_name}...")
-            
-            # Run multiple iterations (like research paper - 100 executions)
-            iterations = 50  # Reduced for faster execution
-            metrics_list = []
-            
-            for i in range(iterations):
-                # Re-split data for each iteration
-                X_train_iter, X_test_iter, y_train_iter, y_test_iter = train_test_split(
-                    X_data, y, test_size=0.2, random_state=i, stratify=y
-                )
-                
-                metrics = evaluate_model(model, X_train_iter, X_test_iter, 
-                                       y_train_iter, y_test_iter, model_name)
-                metrics_list.append(metrics)
-            
-            # Calculate mean metrics
-            mean_metrics = {
-                'Model': f"{model_name} ({feature_set_name})",
-                'MCC': np.mean([m['MCC'] for m in metrics_list]),
-                'F1_score': np.mean([m['F1_score'] for m in metrics_list]),
-                'Accuracy': np.mean([m['Accuracy'] for m in metrics_list]),
-                'TP_rate': np.mean([m['TP_rate'] for m in metrics_list]),
-                'TN_rate': np.mean([m['TN_rate'] for m in metrics_list]),
-                'PR_AUC': np.mean([m['PR_AUC'] for m in metrics_list]),
-                'ROC_AUC': np.mean([m['ROC_AUC'] for m in metrics_list])
-            }
-            
-            results.append(mean_metrics)
-            
-            # Print results for this model
-            print(f"Results (mean of {iterations} executions):")
-            for metric, value in mean_metrics.items():
-                if metric != 'Model':
-                    print(f"  {metric}: {value:.3f}")
-            print()
+        # Store results for summary
+        all_results.extend(mc_results.to_dict('records'))
+        all_results.extend(loocv_results.to_dict('records'))
+        
+        print(f"Completed analysis for {feature_set_name}\n")
     
-    # Create results DataFrame
-    results_df = pd.DataFrame(results)
+    results_df = pd.DataFrame(all_results)
     
-    # Create and save HTML table
-    create_html_results_table(results_df)
+    create_html_results_table(results_df, filename="html/results_table_combined.html")
     
     print("=== RESULTS SUMMARY ===")
-    print("Results saved as HTML table: 'results_table.html'")
-    print("\nOur Results:")
+    print("Results saved as HTML tables in html/ folder:")
+    print("- html/results_table_mc_all_features_(except_time).html")
+    print("- html/results_table_loocv_all_features_(except_time).html") 
+    print("- html/results_table_mc_most_important_features.html")
+    print("- html/results_table_loocv_most_important_features.html")
+    print("- html/results_table_combined.html")
+    print("\nCombined Results:")
     print(results_df.to_string(index=False, float_format='%.3f'))
     
     return results_df
 
-def create_html_results_table(results_df):
+def create_html_results_table(results_df, filename="results_table.html"):
     """Create a nicely formatted HTML table of results"""
     
-    # Format the DataFrame for better display
     display_df = results_df.copy()
     
-    # Rename columns for better display
     display_df.columns = ['Model', 'MCC', 'F1 Score', 'Accuracy', 'TP Rate', 'TN Rate', 'PR AUC', 'ROC AUC']
     
-    # Round all numeric columns to 3 decimal places
     numeric_cols = ['MCC', 'F1 Score', 'Accuracy', 'TP Rate', 'TN Rate', 'PR AUC', 'ROC AUC']
     for col in numeric_cols:
         display_df[col] = display_df[col].round(3)
     
-    # Create HTML table
     html_content = """
     <!DOCTYPE html>
     <html>
@@ -236,7 +248,7 @@ def create_html_results_table(results_df):
         <div class="container">
             <h1>Heart Failure Death Prediction Results</h1>
             <p><strong>Analysis:</strong> Comparison of different machine learning models using all features vs. top 2 most important features.</p>
-            <p><strong>Methodology:</strong> Mean of 50 executions with 80/20 train-test split, stratified sampling.</p>
+            <p><strong>Methodology:</strong> Monte Carlo CV (50 iterations) and Leave-One-Out Cross-Validation for comprehensive model evaluation.</p>
             
             <table>
                 <thead>
@@ -254,15 +266,18 @@ def create_html_results_table(results_df):
                 <tbody>
     """
     
-    # Find best values for each metric to highlight
     best_values = {}
     for col in numeric_cols:
         best_values[col] = display_df[col].max()
     
-    # Add table rows
     for _, row in display_df.iterrows():
         html_content += "                    <tr>\n"
-        html_content += f"                        <td class='model-name'>{row['Model']}</td>\n"
+        model_name = row['Model']
+        if 'Monte Carlo' in model_name or 'MC' in model_name:
+            model_name = model_name.replace('Monte Carlo Cross-Validation', 'MC').replace('(MC - ', '(MC ')
+        if 'Leave-One-Out' in model_name or 'LOOCV' in model_name:
+            model_name = model_name.replace('Leave-One-Out Cross-Validation', 'LOOCV').replace('(LOOCV - ', '(LOOCV ')
+        html_content += f"                        <td class='model-name'>{model_name}</td>\n"
         
         for col in numeric_cols:
             value = row[col]
@@ -289,11 +304,10 @@ def create_html_results_table(results_df):
     </html>
     """
     
-    # Save HTML file
-    with open('results_table.html', 'w', encoding='utf-8') as f:
+    with open(filename, 'w', encoding='utf-8') as f:
         f.write(html_content)
     
-    print("HTML results table created: 'results_table.html'")
+    print(f"HTML results table created: '{filename}'")
 
 if __name__ == "__main__":
     results = run_prediction_analysis()
