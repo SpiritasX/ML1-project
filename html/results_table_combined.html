@@ -1,0 +1,260 @@
+
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Heart Failure Prediction Results</title>
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+                margin: 40px;
+                background-color: #f5f5f5;
+            }
+            .container {
+                background-color: white;
+                padding: 30px;
+                border-radius: 10px;
+                box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+                max-width: 1200px;
+                margin: 0 auto;
+            }
+            h1 {
+                color: #2c3e50;
+                text-align: center;
+                margin-bottom: 30px;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 20px;
+            }
+            th, td {
+                padding: 12px;
+                text-align: center;
+                border: 1px solid #ddd;
+            }
+            th {
+                background-color: #3498db;
+                color: white;
+                font-weight: bold;
+            }
+            tr:nth-child(even) {
+                background-color: #f2f2f2;
+            }
+            tr:hover {
+                background-color: #e8f4fd;
+            }
+            .model-name {
+                text-align: left;
+                font-weight: bold;
+                color: #2c3e50;
+            }
+            .best-value {
+                background-color: #2ecc71 !important;
+                color: white;
+                font-weight: bold;
+            }
+            .summary {
+                margin-top: 30px;
+                padding: 20px;
+                background-color: #ecf0f1;
+                border-radius: 5px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1>Heart Failure Death Prediction Results</h1>
+            <p><strong>Analysis:</strong> Comparison of different machine learning models using all features vs. top 2 most important features.</p>
+            <p><strong>Methodology:</strong> Monte Carlo CV (50 iterations) and Leave-One-Out Cross-Validation for comprehensive model evaluation.</p>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>Model</th>
+                        <th>MCC</th>
+                        <th>F1 Score</th>
+                        <th>Accuracy</th>
+                        <th>TP Rate</th>
+                        <th>TN Rate</th>
+                        <th>PR AUC</th>
+                        <th>ROC AUC</th>
+                    </tr>
+                </thead>
+                <tbody>
+                        <tr>
+                        <td class='model-name'>Random Forest (MC All Features (except time))</td>
+                        <td class=''>0.353</td>
+                        <td class=''>0.520</td>
+                        <td class=''>0.733</td>
+                        <td class=''>0.464</td>
+                        <td class=''>0.858</td>
+                        <td class=''>0.630</td>
+                        <td class=''>0.779</td>
+                    </tr>
+                    <tr>
+                        <td class='model-name'>Gradient Boosting (MC All Features (except time))</td>
+                        <td class=''>0.345</td>
+                        <td class=''>0.528</td>
+                        <td class=''>0.726</td>
+                        <td class=''>0.495</td>
+                        <td class=''>0.833</td>
+                        <td class=''>0.597</td>
+                        <td class=''>0.743</td>
+                    </tr>
+                    <tr>
+                        <td class='model-name'>SVM (Radial) (MC All Features (except time))</td>
+                        <td class=''>0.000</td>
+                        <td class=''>0.000</td>
+                        <td class=''>0.683</td>
+                        <td class=''>0.000</td>
+                        <td class='best-value'>1.000</td>
+                        <td class=''>0.378</td>
+                        <td class=''>0.508</td>
+                    </tr>
+                    <tr>
+                        <td class='model-name'>Logistic Regression (MC All Features (except time))</td>
+                        <td class=''>0.363</td>
+                        <td class=''>0.518</td>
+                        <td class=''>0.740</td>
+                        <td class=''>0.447</td>
+                        <td class=''>0.876</td>
+                        <td class=''>0.641</td>
+                        <td class=''>0.774</td>
+                    </tr>
+                    <tr>
+                        <td class='model-name'>Random Forest (LOOCV All Features (except time))</td>
+                        <td class=''>0.000</td>
+                        <td class=''>0.137</td>
+                        <td class=''>0.729</td>
+                        <td class=''>0.137</td>
+                        <td class=''>0.592</td>
+                        <td class=''>0.321</td>
+                        <td class=''>nan</td>
+                    </tr>
+                    <tr>
+                        <td class='model-name'>Gradient Boosting (LOOCV All Features (except time))</td>
+                        <td class=''>0.000</td>
+                        <td class=''>0.151</td>
+                        <td class=''>0.726</td>
+                        <td class=''>0.151</td>
+                        <td class=''>0.575</td>
+                        <td class=''>0.321</td>
+                        <td class=''>nan</td>
+                    </tr>
+                    <tr>
+                        <td class='model-name'>SVM (Radial) (LOOCV All Features (except time))</td>
+                        <td class=''>0.000</td>
+                        <td class=''>0.000</td>
+                        <td class=''>0.679</td>
+                        <td class=''>0.000</td>
+                        <td class=''>0.679</td>
+                        <td class=''>0.321</td>
+                        <td class=''>nan</td>
+                    </tr>
+                    <tr>
+                        <td class='model-name'>Logistic Regression (LOOCV All Features (except time))</td>
+                        <td class=''>0.000</td>
+                        <td class=''>0.137</td>
+                        <td class=''>0.739</td>
+                        <td class=''>0.137</td>
+                        <td class=''>0.602</td>
+                        <td class=''>0.321</td>
+                        <td class=''>nan</td>
+                    </tr>
+                    <tr>
+                        <td class='model-name'>Random Forest (MC Most Important Features)</td>
+                        <td class='best-value'>0.395</td>
+                        <td class='best-value'>0.579</td>
+                        <td class=''>0.739</td>
+                        <td class='best-value'>0.571</td>
+                        <td class=''>0.817</td>
+                        <td class='best-value'>0.658</td>
+                        <td class='best-value'>0.790</td>
+                    </tr>
+                    <tr>
+                        <td class='model-name'>Gradient Boosting (MC Most Important Features)</td>
+                        <td class=''>0.365</td>
+                        <td class=''>0.521</td>
+                        <td class=''>0.740</td>
+                        <td class=''>0.454</td>
+                        <td class=''>0.872</td>
+                        <td class=''>0.636</td>
+                        <td class=''>0.745</td>
+                    </tr>
+                    <tr>
+                        <td class='model-name'>SVM (Radial) (MC Most Important Features)</td>
+                        <td class=''>0.311</td>
+                        <td class=''>0.436</td>
+                        <td class=''>0.726</td>
+                        <td class=''>0.340</td>
+                        <td class=''>0.904</td>
+                        <td class=''>0.592</td>
+                        <td class=''>0.695</td>
+                    </tr>
+                    <tr>
+                        <td class='model-name'>Logistic Regression (MC Most Important Features)</td>
+                        <td class=''>0.348</td>
+                        <td class=''>0.440</td>
+                        <td class=''>0.744</td>
+                        <td class=''>0.329</td>
+                        <td class=''>0.936</td>
+                        <td class=''>0.637</td>
+                        <td class=''>0.756</td>
+                    </tr>
+                    <tr>
+                        <td class='model-name'>Random Forest (LOOCV Most Important Features)</td>
+                        <td class=''>0.000</td>
+                        <td class=''>0.201</td>
+                        <td class=''>0.756</td>
+                        <td class=''>0.201</td>
+                        <td class=''>0.555</td>
+                        <td class=''>0.321</td>
+                        <td class=''>nan</td>
+                    </tr>
+                    <tr>
+                        <td class='model-name'>Gradient Boosting (LOOCV Most Important Features)</td>
+                        <td class=''>0.000</td>
+                        <td class=''>0.161</td>
+                        <td class='best-value'>0.766</td>
+                        <td class=''>0.161</td>
+                        <td class=''>0.605</td>
+                        <td class=''>0.321</td>
+                        <td class=''>nan</td>
+                    </tr>
+                    <tr>
+                        <td class='model-name'>SVM (Radial) (LOOCV Most Important Features)</td>
+                        <td class=''>0.000</td>
+                        <td class=''>0.127</td>
+                        <td class=''>0.736</td>
+                        <td class=''>0.127</td>
+                        <td class=''>0.609</td>
+                        <td class=''>0.321</td>
+                        <td class=''>nan</td>
+                    </tr>
+                    <tr>
+                        <td class='model-name'>Logistic Regression (LOOCV Most Important Features)</td>
+                        <td class=''>0.000</td>
+                        <td class=''>0.107</td>
+                        <td class=''>0.742</td>
+                        <td class=''>0.107</td>
+                        <td class=''>0.635</td>
+                        <td class=''>0.321</td>
+                        <td class=''>nan</td>
+                    </tr>
+
+                </tbody>
+            </table>
+            
+            <div class="summary">
+                <h3>Key Findings:</h3>
+                <ul>
+                    <li><strong>Best Overall Performance:</strong> Models with green highlighting show the best performance for each metric</li>
+                    <li><strong>Feature Selection Impact:</strong> Compare performance between "All Features" vs "Most Important Features" variants</li>
+                    <li><strong>Model Comparison:</strong> Random Forest, Gradient Boosting, SVM, and Logistic Regression results</li>
+                    <li><strong>Metrics:</strong> MCC (Matthews Correlation Coefficient), F1 Score, Accuracy, TP/TN Rates, PR AUC, ROC AUC</li>
+                </ul>
+            </div>
+        </div>
+    </body>
+    </html>
+    
