@@ -170,6 +170,38 @@ def run_prediction_analysis():
     
     return results_df
 
+def run_final_model(X, y):
+    """Run logistic regression with EF + SC + time (final model)"""
+    
+    print("=== FINAL MODEL (Logistic Regression: EF + SC + Time) ===")
+    
+    features = ["ejection_fraction", "serum_creatinine", "time"]
+    X_final = X[features]
+    
+    model = LogisticRegression(random_state=42, max_iter=1000)
+    
+    # Monte Carlo CV
+    mc_results = monte_carlo_cv_evaluation({"Logistic Regression": model}, X_final, y, iterations=50)
+    mc_results['Model'] = mc_results['Model'] + " (MC - Final)"
+    create_html_results_table(mc_results, filename="html/results_table_mc_final.html")
+    
+    # LOOCV
+    loocv_results = loocv_evaluation({"Logistic Regression": model}, X_final, y)
+    loocv_results['Model'] = loocv_results['Model'] + " (LOOCV - Final)"
+    create_html_results_table(loocv_results, filename="html/results_table_loocv_final.html")
+    
+    # Combine
+    combined = pd.concat([mc_results, loocv_results], ignore_index=True)
+    create_html_results_table(combined, filename="html/results_table_final_combined.html")
+    
+    print("Final results saved in html/:")
+    print("- html/results_table_mc_final.html")
+    print("- html/results_table_loocv_final.html")
+    print("- html/results_table_final_combined.html")
+    print()
+    
+    return combined
+
 def create_html_results_table(results_df, filename="results_table.html"):
     """Create a nicely formatted HTML table of results"""
     
@@ -310,4 +342,8 @@ def create_html_results_table(results_df, filename="results_table.html"):
     print(f"HTML results table created: '{filename}'")
 
 if __name__ == "__main__":
-    results = run_prediction_analysis()
+    results_1 = run_prediction_analysis()
+
+    results_2 = run_final_model(*load_data())
+
+    create_html_results_table(pd.concat([results_1, results_2], ignore_index=True), "html/results_table_final_comparison.html")
