@@ -69,7 +69,7 @@ The final prediction is obtained by combining models with different strengths ob
       <td class=''>0.000</td>
       <td class=''>0.683</td>
       <td class=''>0.000</td>
-      <td class='best-value'>1.000</td>
+      <td class='best-value'><strong>1.000</strong></td>
       <td class=''>0.378</td>
       <td class=''>0.508</td>
     </tr>
@@ -125,13 +125,13 @@ The final prediction is obtained by combining models with different strengths ob
     </tr>
     <tr>
       <td class='model-name'>Random Forest (MC Most Important Features)</td>
-      <td class='best-value'>0.395</td>
-      <td class='best-value'>0.579</td>
+      <td class='best-value'><strong>0.395</strong></td>
+      <td class='best-value'><strong>0.579</strong></td>
       <td class=''>0.739</td>
-      <td class='best-value'>0.571</td>
+      <td class='best-value'><strong>0.571</strong></td>
       <td class=''>0.817</td>
-      <td class='best-value'>0.658</td>
-      <td class='best-value'>0.790</td>
+      <td class='best-value'><strong>0.658</strong></td>
+      <td class='best-value'><strong>0.790</strong></td>
     </tr>
     <tr>
       <td class='model-name'>Gradient Boosting (MC Most Important Features)</td>
@@ -177,7 +177,7 @@ The final prediction is obtained by combining models with different strengths ob
       <td class='model-name'>Gradient Boosting (LOOCV Most Important Features)</td>
       <td class=''>0.000</td>
       <td class=''>0.161</td>
-      <td class='best-value'>0.766</td>
+      <td class='best-value'><strong>0.766</strong></td>
       <td class=''>0.161</td>
       <td class=''>0.605</td>
       <td class=''>0.321</td>
